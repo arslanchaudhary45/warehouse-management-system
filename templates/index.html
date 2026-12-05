@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="stats">
+  <div class="stat"><div class="label">Locations</div><div class="value">{{ stats["locations"] }}</div></div>
+  <div class="stat"><div class="label">Items</div><div class="value">{{ stats["items"] }}</div></div>
+  <div class="stat"><div class="label">Total units</div><div class="value">{{ stats["total_units"] }}</div></div>
+  <div class="stat"><div class="label">Low stock</div><div class="value red">{{ stats["low_stock"] }}</div></div>
+  <div class="stat"><div class="label">Movements</div><div class="value">{{ stats["movements"] }}</div></div>
+  <div class="stat"><div class="label">Inventory value</div><div class="value green">{{ stats["value_total"] }}</div></div>
+</div>
+
+<div class="card">
+  <h2>Add storage location</h2>
+  <form method="post" action="{{ url_for('location_add') }}">
+    <div class="form-row">
+      <div class="field"><label for="code">Location code (e.g. A-01)</label><input type="text" id="code" name="code" required></div>
+      <div class="field"><label for="name">Location name (e.g. Shelf A row 1)</label><input type="text" id="name" name="name" required></div>
+      <div class="field"><label for="capacity">Capacity (units)</label><input type="number" id="capacity" name="capacity"></div>
+    </div>
+    <button class="btn" type="submit">Add location</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Add inventory item</h2>
+  <form method="post" action="{{ url_for('item_add') }}">
+    <div class="form-row">
+      <div class="field"><label for="sku">SKU (e.g. BOLT-M8)</label><input type="text" id="sku" name="sku" required></div>
+      <div class="field"><label for="name">Item name</label><input type="text" id="name" name="name" required></div>
+      <div class="field"><label for="location_id">Location</label><select id="location_id" name="location_id" required>{% for row in locations %}<option value="{{ row.id }}">{{ row.code }} — {{ row.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="quantity">Opening quantity</label><input type="number" id="quantity" name="quantity"></div>
+      <div class="field"><label for="reorder_level">Reorder level</label><input type="number" id="reorder_level" name="reorder_level"></div>
+      <div class="field"><label for="unit_price_cents">Unit price (Rs)</label><input type="text" inputmode="decimal" id="unit_price_cents" name="unit_price_cents" placeholder="e.g. 1500.50"></div>
+      <div class="field"><label for="unit">Unit (e.g. pcs)</label><input type="text" id="unit" name="unit"></div>
+    </div>
+    <button class="btn" type="submit">Add item</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Record incoming goods</h2>
+  <form method="post" action="{{ url_for('stock_in') }}">
+    <div class="form-row">
+      <div class="field"><label for="item_id">Item</label><select id="item_id" name="item_id" required>{% for row in items %}<option value="{{ row.id }}">{{ row.sku }} — {{ row.name }} ({{ row.quantity }} {{ row.unit }} on hand)</option>{% endfor %}</select></div>
+      <div class="field"><label for="quantity">Quantity received</label><input type="number" id="quantity" name="quantity" required></div>
+      <div class="field"><label for="note">Note (e.g. supplier)</label><input type="text" id="note" name="note"></div>
+    </div>
+    <button class="btn" type="submit">Record stock in</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Record outgoing goods</h2>
+  <form method="post" action="{{ url_for('stock_out') }}">
+    <div class="form-row">
+      <div class="field"><label for="item_id">Item</label><select id="item_id" name="item_id" required>{% for row in items %}<option value="{{ row.id }}">{{ row.sku }} — {{ row.name }} ({{ row.quantity }} {{ row.unit }} on hand)</option>{% endfor %}</select></div>
+      <div class="field"><label for="quantity">Quantity issued</label><input type="number" id="quantity" name="quantity" required></div>
+      <div class="field"><label for="note">Note (e.g. order number)</label><input type="text" id="note" name="note"></div>
+    </div>
+    <button class="btn" type="submit">Record stock out</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Locations</h2>
+  {% if locations %}
+  <table>
+    <thead>
+      <tr><th>ID</th><th>Code</th><th>Name</th><th>Items</th><th>Units</th><th>Capacity</th></tr>
+    </thead>
+    <tbody>
+      {% for row in locations %}
+      <tr><td class="num">{{ row.id }}</td><td>{{ row.code }}</td><td>{{ row.name }}</td><td class="num">{{ row.items }}</td><td class="num">{{ row.units }}</td><td class="num">{{ row.capacity }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No locations yet.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Inventory</h2>
+  {% if items %}
+  <table>
+    <thead>
+      <tr><th>ID</th><th>SKU</th><th>Item</th><th>Location</th><th>On hand</th><th>Unit</th><th>Reorder at</th><th>Unit price</th><th>Value</th></tr>
+    </thead>
+    <tbody>
+      {% for row in items %}
+      <tr><td class="num">{{ row.id }}</td><td>{{ row.sku }}</td><td>{{ row.name }}</td><td>{{ row.location }}</td><td class="num">{{ row.quantity }}</td><td>{{ row.unit }}</td><td class="num">{{ row.reorder_level }}</td><td class="num">{{ row.unit_price }}</td><td class="num">{{ row.value }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No items yet.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Stock movements</h2>
+  {% if movements %}
+  <table>
+    <thead>
+      <tr><th>ID</th><th>Date</th><th>Type</th><th>Item</th><th>Quantity</th><th>Note</th></tr>
+    </thead>
+    <tbody>
+      {% for row in movements %}
+      <tr><td class="num">{{ row.id }}</td><td>{{ row.date }}</td><td>{{ row.type }}</td><td>{{ row.item_name }}</td><td class="num">{{ row.quantity }}</td><td>{{ row.note }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No movements yet.</p>
+  {% endif %}
+</div>
+
+{% endblock %}
